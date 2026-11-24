@@ -157,18 +157,26 @@ public partial class ProcessScreenshotChunkFunction
 
         var verdict = ParseVerdict(text, key);
 
+        await StoreAnalysis(key, sessionId, chunkIndex, verdict, context);
+    }
+
+    private async Task<string> StoreAnalysis(string key, Guid sessionId,  int chunkIndex, ModelVerdict verdict, ILambdaContext context)
+    {
         await using var scope = _services.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<CreateAnalyzeResultCommandHandler>();
-        var id = await handler.Handle(new CreateAnalyzeResultCommand
-        {
+        var request = new CreateAnalyzeResultCommand {
             SessionId = sessionId,
             ChunkIndex = chunkIndex,
             Verdict = verdict.Verdict?.Trim().ToLowerInvariant() ?? string.Empty,
             Confidence = verdict.Confidence,
             Reasons = verdict.Reasons ?? []
-        }, CancellationToken.None);
+        };
+
+        var id = await handler.Handle(request, CancellationToken.None);
 
         context.Logger.LogInformation($"Stored analyze result {id} for {key}");
+
+        return id.ToString();
     }
 
     /// <summary>
