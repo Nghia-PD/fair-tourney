@@ -7,7 +7,6 @@ using Amazon.Lambda.Core;
 using Amazon.Lambda.SQSEvents;
 using Amazon.Runtime;
 using Amazon.S3;
-using Amazon.S3.Model;
 using Application;
 using Application.AnalyzeResults.Commands.CreateAnalyzeResult;
 using Infrastructure;
@@ -75,6 +74,7 @@ public partial class ProcessScreenshotChunkFunction
     private async Task ProcessMessageAsync(SQSEvent.SQSMessage message, ILambdaContext context)
     {
         using var body = JsonDocument.Parse(message.Body);
+        context.Logger.LogInformation(body.RootElement.GetRawText());
 
         // S3 sends an s3:TestEvent, with no Records, whenever the bucket notification is saved.
         if (!body.RootElement.TryGetProperty("Records", out var records))
@@ -87,6 +87,7 @@ public partial class ProcessScreenshotChunkFunction
         {
             var s3 = record.GetProperty("s3");
             var bucket = s3.GetProperty("bucket").GetProperty("name").GetString()!;
+            
             // Object keys are URL-encoded in S3 event messages.
             var key = WebUtility.UrlDecode(s3.GetProperty("object").GetProperty("key").GetString()!);
 
