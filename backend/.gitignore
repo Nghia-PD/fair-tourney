@@ -7,3 +7,6 @@ obj/
 *.webm
 floci/artifacts/functions.zip
 src/Functions/MyFunction/artifacts/
+
+# Local secrets for the Floci setup scripts
+floci/init/ready.d/local.env

@@ -24,7 +24,7 @@ Content-Type: multipart/form-data; boundary=boundary
 --boundary
 Content-Disposition: form-data; name="chunkIndex"
 
-1
+0
 --boundary
 Content-Disposition: form-data; name="file"; filename="Screenshot_2026-10-30_113801.png"
 Content-Type: image/png
