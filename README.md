@@ -1,5 +1,5 @@
-> [!WARNING]
-> This repository is in heavy development and does not work yet. Expect missing features, breaking changes and incomplete setup steps.
+> [!NOTE]
+> This project is in early development. The screenshot analysis flow works end to end (upload → S3 → SQS → Lambda → Bedrock → PostgreSQL), but most other features are still missing and things may change without notice.
 
 # Fair-Tourney
 
@@ -29,10 +29,29 @@ Local infrastructure runs in Docker (see `backend/compose.yaml`):
 - **PostgreSQL 18** on `localhost:5433`, database `fair_tourney`, user/password `postgres`/`postgres`
 - **Floci**, a local AWS emulator, on `localhost:4566`. Its init scripts in `backend/floci/init/ready.d/` create the S3 bucket, SQS queue and Lambda function.
 
+#### Bedrock API key (optional)
+
+The screenshot Lambda sends each screenshot to Amazon Bedrock for analysis. Without a key it falls back to Floci's Bedrock stub, which is enough to check the pipeline runs but does not return real verdicts. To use real Bedrock:
+
+1. In the [Amazon Bedrock console](https://console.aws.amazon.com/bedrock/), switch to the **Asia Pacific (Sydney) `ap-southeast-2`** region (the endpoint set in `backend/floci/init/ready.d/resources.env`).
+2. Make sure your account has access to the model in `BEDROCK_MODEL_ID` (currently `global.amazon.nova-2-lite-v1:0`).
+3. Go to **API keys** and generate a key. A short-term key expires after a few hours; a long-term key lasts until the expiry you choose.
+4. Create `backend/floci/init/ready.d/local.env` with that key:
+
+   ```bash
+   AWS_BEARER_TOKEN_BEDROCK=<your-bedrock-api-key>
+   ```
+
+`local.env` is gitignored, so never commit the key or put it in `resources.env`. The setup script only reads it when Floci first creates the Lambda, so after adding or changing the key, recreate the Floci container (`docker compose up -d --force-recreate floci`).
+
+Real Bedrock calls are billed to your AWS account.
+
+#### Run it
+
 ```bash
 cd backend
 
-# Package the screenshot Lambda so Floci can deploy it (optional: without it, uploads still work)
+# Package the screenshot Lambda so Floci can deploy it (needed for analysis; without it, uploads still work)
 dotnet lambda package --project-location src/Functions/Screenshots -o floci/artifacts/functions.zip
 
 # Run everything (API at http://localhost:5128)
